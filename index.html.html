@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Soumil's Calorie Tracker</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #ffffff; --bg2: #f5f5f3; --bg3: #eeede9;
+    --text: #1a1a1a; --text2: #6b6b68; --text3: #9b9b97;
+    --border: rgba(0,0,0,0.1); --border2: rgba(0,0,0,0.18);
+    --radius: 8px; --radius-lg: 12px;
+    --blue: #378ADD; --green: #1D9E75; --amber: #EF9F27; --pink: #D4537E;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1c1a; --bg2: #252523; --bg3: #2e2e2b;
+      --text: #f0efeb; --text2: #9b9b97; --text3: #6b6b68;
+      --border: rgba(255,255,255,0.1); --border2: rgba(255,255,255,0.2);
+    }
+  }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* LOGIN SCREEN */
+  #login-screen { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 40px 20px; }
+  #login-screen .logo { font-size: 48px; color: var(--green); margin-bottom: 16px; }
+  #login-screen h1 { font-size: 26px; font-weight: 600; margin-bottom: 8px; }
+  #login-screen p { font-size: 14px; color: var(--text2); margin-bottom: 32px; text-align: center; }
+  .google-btn { display: flex; align-items: center; gap: 12px; background: var(--bg); border: 1px solid var(--border2); border-radius: var(--radius-lg); padding: 14px 28px; font-size: 15px; font-weight: 500; cursor: pointer; color: var(--text); font-family: inherit; transition: background .15s; }
+  .google-btn:hover { background: var(--bg2); }
+  .google-btn svg { width: 20px; height: 20px; flex-shrink: 0; }
+
+  /* LOADING */
+  #loading-screen { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; gap: 16px; }
+  .spinner { width: 32px; height: 32px; border: 2px solid var(--border); border-top-color: var(--green); border-radius: 50%; animation: spin .7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* APP */
+  #app-screen { display: none; }
+  .app { max-width: 860px; margin: 0 auto; padding: 24px 20px; }
+  .app-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; }
+  .app-header-left { display: flex; align-items: center; gap: 10px; }
+  .app-header h1 { font-size: 22px; font-weight: 600; }
+  .user-bar { display: flex; align-items: center; gap: 10px; }
+  .user-avatar { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; }
+  .user-name { font-size: 13px; color: var(--text2); }
+  .signout-btn { background: transparent; border: 0.5px solid var(--border2); border-radius: var(--radius); padding: 5px 12px; font-size: 12px; cursor: pointer; color: var(--text2); font-family: inherit; }
+  .signout-btn:hover { background: var(--bg2); color: var(--text); }
+  .sync-badge { font-size: 11px; color: var(--green); display: flex; align-items: center; gap: 4px; }
+  .sync-badge.syncing { color: var(--amber); }
+
+  .tabs { display: flex; gap: 2px; border-bottom: 0.5px solid var(--border); margin-bottom: 24px; }
+  .tab { padding: 8px 18px; font-size: 13px; font-weight: 500; color: var(--text2); cursor: pointer; border: none; background: transparent; border-bottom: 2px solid transparent; margin-bottom: -0.5px; font-family: inherit; }
+  .tab.active { color: var(--text); border-bottom-color: var(--text); }
+  .tab:hover:not(.active) { color: var(--text); }
+  .pane { display: none; } .pane.active { display: block; }
+
+  .section-hdr { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 10px; }
+  .section-hdr h2 { font-size: 18px; font-weight: 500; }
+  .section-hdr p { font-size: 12px; color: var(--text2); margin-top: 2px; }
+  .date-nav { display: flex; align-items: center; gap: 6px; }
+  .date-nav button { background: transparent; border: 0.5px solid var(--border2); border-radius: var(--radius); padding: 6px 10px; cursor: pointer; font-size: 14px; color: var(--text); }
+  .date-nav button:hover { background: var(--bg2); }
+  .date-label { font-size: 13px; font-weight: 500; min-width: 120px; text-align: center; }
+
+  .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 20px; }
+  .mc { background: var(--bg2); border-radius: var(--radius); padding: 12px 14px; }
+  .mc .lbl { font-size: 11px; color: var(--text2); margin-bottom: 3px; }
+  .mc .val { font-size: 22px; font-weight: 600; }
+  .mc .sub { font-size: 11px; color: var(--text3); margin-top: 1px; }
+  .pbar { height: 3px; background: var(--border); border-radius: 2px; margin-top: 8px; overflow: hidden; }
+  .pfill { height: 100%; border-radius: 2px; transition: width .3s; }
+
+  .card { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 16px 20px; margin-bottom: 20px; }
+  .sec-title { font-size: 11px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 12px; }
+  .search-row { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+  input[type=text], input[type=number], select { padding: 8px 12px; font-size: 13px; border: 0.5px solid var(--border2); border-radius: var(--radius); background: var(--bg2); color: var(--text); font-family: inherit; }
+  input:focus, select:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(55,138,221,0.15); }
+  .search-row input { flex: 1; }
+
+  .db-results { max-height: 220px; overflow-y: auto; border: 0.5px solid var(--border); border-radius: var(--radius); margin-bottom: 12px; }
+  .db-item { display: flex; align-items: center; justify-content: space-between; padding: 9px 14px; font-size: 13px; border-bottom: 0.5px solid var(--border); cursor: pointer; }
+  .db-item:last-child { border-bottom: none; }
+  .db-item:hover { background: var(--bg2); }
+  .db-item-name { font-weight: 500; }
+  .db-item-meta { font-size: 12px; color: var(--text2); margin-top: 1px; }
+  .db-item-cal { font-weight: 600; margin-right: 10px; }
+  .add-sm { background: transparent; border: 0.5px solid var(--border2); border-radius: var(--radius); padding: 4px 10px; font-size: 12px; cursor: pointer; color: var(--text); font-family: inherit; }
+  .add-sm:hover { background: var(--bg2); }
+
+  .form-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  .new-db-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 11px; color: var(--text2); }
+  .field input, .field select { width: 100%; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .btn-primary { background: var(--text); color: var(--bg); border: none; border-radius: var(--radius); padding: 9px 18px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-family: inherit; }
+  .btn-primary:hover { opacity: .85; }
+  .btn-outline { background: transparent; border: 0.5px solid var(--border2); border-radius: var(--radius); padding: 8px 16px; font-size: 13px; cursor: pointer; color: var(--text); display: inline-flex; align-items: center; gap: 6px; font-family: inherit; }
+  .btn-outline:hover { background: var(--bg2); }
+  .divider { border: none; border-top: 0.5px solid var(--border); margin: 14px 0; }
+
+  .meal-sec { margin-bottom: 20px; }
+  .meal-header { display: flex; align-items: center; justify-content: space-between; padding: 7px 0; border-bottom: 0.5px solid var(--border); margin-bottom: 4px; }
+  .meal-name { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+  .meal-cal { font-size: 13px; color: var(--text2); }
+  .col-hdr { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 1fr 30px; gap: 6px; padding: 4px 4px 6px; font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: .04em; border-bottom: 0.5px solid var(--border); margin-bottom: 2px; }
+  .col-hdr span { text-align: center; } .col-hdr span:first-child { text-align: left; }
+  .food-row { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 1fr 30px; gap: 6px; align-items: center; padding: 7px 4px; border-radius: var(--radius); font-size: 13px; }
+  .food-row:hover { background: var(--bg2); }
+  .food-num { color: var(--text2); text-align: center; }
+  .food-cal-v { font-weight: 600; text-align: center; }
+  .del-btn { background: transparent; border: none; cursor: pointer; color: var(--text3); font-size: 16px; padding: 2px; border-radius: 4px; display: flex; align-items: center; justify-content: center; }
+  .del-btn:hover { color: #E24B4A; }
+  .empty { font-size: 13px; color: var(--text3); padding: 8px 4px; }
+  .badge { font-size: 11px; padding: 2px 9px; border-radius: 20px; font-weight: 600; }
+  .badge-b { background: #E6F1FB; color: #185FA5; }
+  .badge-l { background: #EAF3DE; color: #3B6D11; }
+  .badge-d { background: #FAECE7; color: #993C1D; }
+  .badge-s { background: #FAEEDA; color: #854F0B; }
+
+  .chart-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+  .chart-card { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 16px 20px; }
+  .chart-title { font-size: 11px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 12px; }
+  .macro-row2 { display: flex; align-items: center; gap: 10px; font-size: 13px; margin-bottom: 10px; }
+  .macro-label { min-width: 58px; color: var(--text2); }
+  .macro-track { flex: 1; height: 7px; background: var(--border); border-radius: 4px; overflow: hidden; }
+  .macro-fill { height: 100%; border-radius: 4px; transition: width .4s; }
+  .macro-val { min-width: 44px; text-align: right; font-weight: 600; }
+
+  .db-manage-hdr { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 1fr 1fr 30px; gap: 6px; padding: 4px 4px 7px; font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: .04em; border-bottom: 0.5px solid var(--border); margin-bottom: 4px; }
+  .db-manage-row { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 1fr 1fr 30px; gap: 6px; align-items: center; padding: 7px 4px; border-radius: var(--radius); font-size: 13px; }
+  .db-manage-row:hover { background: var(--bg2); }
+  .tag { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 20px; background: var(--bg2); color: var(--text2); border: 0.5px solid var(--border); }
+  .export-footer { display: flex; align-items: center; justify-content: space-between; border-top: 0.5px solid var(--border); padding-top: 16px; flex-wrap: wrap; gap: 10px; }
+  .goals-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; }
+
+  @media (max-width: 600px) {
+    .metrics { grid-template-columns: repeat(2,1fr); }
+    .form-grid { grid-template-columns: 1fr 1fr; }
+    .new-db-grid { grid-template-columns: 1fr 1fr 1fr; }
+    .chart-row { grid-template-columns: 1fr; }
+    .goals-grid { grid-template-columns: repeat(2,1fr); }
+    .col-hdr, .food-row { grid-template-columns: 2fr 1fr 1fr 30px; }
+    .col-hdr span:nth-child(2), .col-hdr span:nth-child(3),
+    .food-row .food-num:nth-child(2), .food-row .food-num:nth-child(3) { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div id="loading-screen">
+  <div class="spinner"></div>
+  <div style="font-size:13px;color:var(--text2)">Loading...</div>
+</div>
+
+<!-- LOGIN -->
+<div id="login-screen" style="display:none">
+  <div class="logo"><i class="ti ti-salad"></i></div>
+  <h1>Calorie Tracker</h1>
+  <p>Sign in to sync your food log across<br>all your devices automatically.</p>
+  <button class="google-btn" onclick="signInWithGoogle()">
+    <svg viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+    Continue with Google
+  </button>
+</div>
+
+<!-- APP -->
+<div id="app-screen">
+<div class="app">
+  <div class="app-header">
+    <div class="app-header-left">
+      <i class="ti ti-salad" style="font-size:26px;color:var(--green)"></i>
+      <div>
+        <h1>Calorie Tracker</h1>
+        <div id="sync-status" class="sync-badge"><i class="ti ti-circle-check" style="font-size:14px"></i> Synced</div>
+      </div>
+    </div>
+    <div class="user-bar">
+      <img id="user-avatar" class="user-avatar" src="" alt="" style="display:none" />
+      <span id="user-name" class="user-name"></span>
+      <button class="signout-btn" onclick="signOut()"><i class="ti ti-logout" style="font-size:13px"></i> Sign out</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('log')"><i class="ti ti-clipboard-list"></i> Daily log</button>
+    <button class="tab" onclick="switchTab('db')"><i class="ti ti-database"></i> Food database</button>
+    <button class="tab" onclick="switchTab('goals')"><i class="ti ti-target"></i> Goals</button>
+  </div>
+
+  <!-- LOG TAB -->
+  <div id="pane-log" class="pane active">
+    <div class="section-hdr">
+      <div><h2>Daily log</h2><p>Track your meals and macros</p></div>
+      <div class="date-nav">
+        <button onclick="changeDay(-1)"><i class="ti ti-chevron-left"></i></button>
+        <span class="date-label" id="date-label"></span>
+        <button onclick="changeDay(1)"><i class="ti ti-chevron-right"></i></button>
+      </div>
+    </div>
+    <div class="metrics">
+      <div class="mc"><div class="lbl">Calories</div><div class="val" id="m-cal">0</div><div class="sub" id="sub-cal">Goal: 2000 kcal</div><div class="pbar"><div class="pfill" id="p-cal" style="background:var(--blue);width:0%"></div></div></div>
+      <div class="mc"><div class="lbl">Protein</div><div class="val" id="m-prot">0g</div><div class="sub" id="sub-prot">Goal: 150g</div><div class="pbar"><div class="pfill" id="p-prot" style="background:var(--green);width:0%"></div></div></div>
+      <div class="mc"><div class="lbl">Carbs</div><div class="val" id="m-carb">0g</div><div class="sub" id="sub-carb">Goal: 250g</div><div class="pbar"><div class="pfill" id="p-carb" style="background:var(--amber);width:0%"></div></div></div>
+      <div class="mc"><div class="lbl">Fat</div><div class="val" id="m-fat">0g</div><div class="sub" id="sub-fat">Goal: 65g</div><div class="pbar"><div class="pfill" id="p-fat" style="background:var(--pink);width:0%"></div></div></div>
+    </div>
+    <div class="card">
+      <div class="sec-title">Search food database</div>
+      <div class="search-row">
+        <input type="text" id="db-search" placeholder="Search saved foods (e.g. dal, idli, roti)..." oninput="renderDbSearch()" />
+        <select id="log-meal-sel">
+          <option value="Breakfast">Breakfast</option>
+          <option value="Lunch" selected>Lunch</option>
+          <option value="Dinner">Dinner</option>
+          <option value="Snacks">Snacks</option>
+        </select>
+      </div>
+      <div id="db-search-results"></div>
+      <hr class="divider" />
+      <div class="sec-title">Add custom entry</div>
+      <div class="form-grid">
+        <div class="field"><label>Food name</label><input type="text" id="f-name" placeholder="e.g. Dal rice" /></div>
+        <div class="field"><label>Calories (kcal)</label><input type="number" id="f-cal" placeholder="kcal" min="0" /></div>
+        <div class="field"><label>Protein (g)</label><input type="number" id="f-prot" placeholder="g" min="0" /></div>
+        <div class="field"><label>Carbs (g)</label><input type="number" id="f-carb" placeholder="g" min="0" /></div>
+        <div class="field"><label>Fat (g)</label><input type="number" id="f-fat" placeholder="g" min="0" /></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn-primary" onclick="addCustomFood()"><i class="ti ti-plus"></i> Add entry</button>
+        <button class="btn-outline" onclick="addAndSaveToDb()"><i class="ti ti-device-floppy"></i> Add + save to database</button>
+      </div>
+    </div>
+    <div id="log-area"></div>
+    <div class="chart-row">
+      <div class="chart-card">
+        <div class="chart-title">Macro breakdown</div>
+        <div class="macro-row2"><span class="macro-label">Protein</span><div class="macro-track"><div class="macro-fill" id="mb-p" style="background:var(--green);width:0%"></div></div><span class="macro-val" id="mv-p">0g</span></div>
+        <div class="macro-row2"><span class="macro-label">Carbs</span><div class="macro-track"><div class="macro-fill" id="mb-c" style="background:var(--amber);width:0%"></div></div><span class="macro-val" id="mv-c">0g</span></div>
+        <div class="macro-row2"><span class="macro-label">Fat</span><div class="macro-track"><div class="macro-fill" id="mb-f" style="background:var(--pink);width:0%"></div></div><span class="macro-val" id="mv-f">0g</span></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Calories by meal</div>
+        <div style="position:relative;height:160px"><canvas id="mealChart" role="img" aria-label="Calories per meal bar chart"></canvas></div>
+      </div>
+    </div>
+    <div class="export-footer">
+      <span style="font-size:12px;color:var(--text2)">Export all logged days — 3 sheets: summary, food log, database</span>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn-outline" onclick="exportExcel()"><i class="ti ti-file-spreadsheet"></i> Download Excel</button>
+        <button class="btn-outline" onclick="clearDay()"><i class="ti ti-trash"></i> Clear today</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DATABASE TAB -->
+  <div id="pane-db" class="pane">
+    <div class="section-hdr">
+      <div><h2>Food database</h2><p>Save your frequently eaten foods for quick logging</p></div>
+    </div>
+    <div class="card">
+      <div class="sec-title">Add new food</div>
+      <div class="new-db-grid">
+        <div class="field"><label>Food name</label><input type="text" id="db-name" placeholder="e.g. Idli (2 pcs)" /></div>
+        <div class="field"><label>Category</label>
+          <select id="db-cat"><option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snacks</option><option>Beverage</option><option>Other</option></select>
+        </div>
+        <div class="field"><label>Calories</label><input type="number" id="db-cal" placeholder="kcal" min="0" /></div>
+        <div class="field"><label>Protein (g)</label><input type="number" id="db-prot" placeholder="g" min="0" /></div>
+        <div class="field"><label>Carbs (g)</label><input type="number" id="db-carb" placeholder="g" min="0" /></div>
+        <div class="field"><label>Fat (g)</label><input type="number" id="db-fat" placeholder="g" min="0" /></div>
+      </div>
+      <button class="btn-primary" onclick="saveToDb()"><i class="ti ti-device-floppy"></i> Save to database</button>
+    </div>
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px">
+        <div class="sec-title" style="margin-bottom:0">Saved foods (<span id="db-count">0</span>)</div>
+        <input type="text" id="db-filter" placeholder="Filter..." oninput="renderDbTable()" style="width:180px" />
+      </div>
+      <div id="db-table-area"></div>
+    </div>
+  </div>
+
+  <!-- GOALS TAB -->
+  <div id="pane-goals" class="pane">
+    <div class="section-hdr">
+      <div><h2>Daily goals</h2><p>Set your personal nutrition targets</p></div>
+    </div>
+    <div class="card">
+      <div class="sec-title">Calorie & macro goals</div>
+      <div class="goals-grid">
+        <div class="field"><label>Daily calories (kcal)</label><input type="number" id="g-cal" placeholder="2000" min="0" /></div>
+        <div class="field"><label>Protein (g)</label><input type="number" id="g-prot" placeholder="150" min="0" /></div>
+        <div class="field"><label>Carbs (g)</label><input type="number" id="g-carb" placeholder="250" min="0" /></div>
+        <div class="field"><label>Fat (g)</label><input type="number" id="g-fat" placeholder="65" min="0" /></div>
+      </div>
+      <div style="margin-top:14px;display:flex;align-items:center;gap:12px">
+        <button class="btn-primary" onclick="saveGoals()"><i class="ti ti-check"></i> Save goals</button>
+        <span id="goals-saved" style="font-size:13px;color:var(--green);display:none"><i class="ti ti-circle-check"></i> Saved to cloud!</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="sec-title">Data management</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn-outline" onclick="exportExcel()"><i class="ti ti-file-spreadsheet"></i> Export all data to Excel</button>
+        <button class="btn-outline" onclick="confirmClearAll()"><i class="ti ti-trash"></i> Clear all log data</button>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+<!-- Firebase -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut as fbSignOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, collection, getDocs, addDoc, deleteDoc, query, where } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyB2jYA1mtZ1bT-T4JuyBU4sfUF-6atAh5U",
+  authDomain: "soumil-s-calorie-tracker.firebaseapp.com",
+  projectId: "soumil-s-calorie-tracker",
+  storageBucket: "soumil-s-calorie-tracker.firebasestorage.app",
+  messagingSenderId: "779974310116",
+  appId: "1:779974310116:web:8c73db5fca33ff19e9d4f1"
+};
+
+const fbApp = initializeApp(firebaseConfig);
+const auth = getAuth(fbApp);
+const db = getFirestore(fbApp);
+
+const MEALS = ['Breakfast','Lunch','Dinner','Snacks'];
+const MCOL = {Breakfast:'#378ADD',Lunch:'#1D9E75',Dinner:'#D4537E',Snacks:'#EF9F27'};
+const MBADGE = {Breakfast:'badge-b',Lunch:'badge-l',Dinner:'badge-d',Snacks:'badge-s'};
+const DEFAULT_FOODS = [
+  {name:'Idli (2 pcs)',cat:'Breakfast',cal:130,prot:4,carb:26,fat:1},
+  {name:'Masala dosa',cat:'Breakfast',cal:340,prot:7,carb:56,fat:10},
+  {name:'Poha (1 cup)',cat:'Breakfast',cal:250,prot:4,carb:46,fat:6},
+  {name:'Upma (1 cup)',cat:'Breakfast',cal:230,prot:5,carb:38,fat:7},
+  {name:'Dal rice (1 plate)',cat:'Lunch',cal:450,prot:14,carb:78,fat:8},
+  {name:'Roti (1 pc)',cat:'Lunch',cal:100,prot:3,carb:20,fat:1},
+  {name:'Chicken curry (100g)',cat:'Lunch',cal:190,prot:18,carb:5,fat:11},
+  {name:'Paneer (100g)',cat:'Other',cal:265,prot:18,carb:4,fat:20},
+  {name:'Rajma rice',cat:'Lunch',cal:480,prot:16,carb:82,fat:9},
+  {name:'Chicken biryani (1 plate)',cat:'Dinner',cal:550,prot:22,carb:72,fat:18},
+  {name:'Sabzi + 2 roti',cat:'Dinner',cal:320,prot:8,carb:52,fat:10},
+  {name:'Samosa (1 pc)',cat:'Snacks',cal:150,prot:3,carb:20,fat:7},
+  {name:'Banana',cat:'Snacks',cal:89,prot:1,carb:23,fat:0},
+  {name:'Chai with milk',cat:'Beverage',cal:60,prot:2,carb:8,fat:2},
+  {name:'Whole egg',cat:'Breakfast',cal:78,prot:6,carb:1,fat:5},
+  {name:'Brown rice (100g)',cat:'Lunch',cal:216,prot:5,carb:45,fat:2},
+  {name:'Curd / yoghurt (100g)',cat:'Snacks',cal:98,prot:11,carb:3,fat:4},
+  {name:'Apple',cat:'Snacks',cal:72,prot:0,carb:19,fat:0},
+  {name:'Milk (200ml)',cat:'Beverage',cal:120,prot:6,carb:10,fat:5},
+  {name:'Peanut butter (1 tbsp)',cat:'Other',cal:94,prot:4,carb:3,fat:8},
+];
+
+let currentUser = null;
+let currentDate = todayKey();
+let allData = {};
+let foodDb = [];
+let goals = {cal:2000,prot:150,carb:250,fat:65};
+let mealChart = null;
+
+function todayKey() { return new Date().toISOString().slice(0,10); }
+function parseLocalDate(k) { const[y,m,d]=k.split('-').map(Number); return new Date(y,m-1,d); }
+function formatDate(k) { return parseLocalDate(k).toLocaleDateString('en-IN',{weekday:'short',month:'long',day:'numeric',year:'numeric'}); }
+function pct(v,g) { return Math.min(100,Math.round(v/g*100))+'%'; }
+function uid() { return currentUser.uid; }
+
+function setSyncStatus(status) {
+  const el = document.getElementById('sync-status');
+  if(status === 'syncing') { el.className='sync-badge syncing'; el.innerHTML='<i class="ti ti-refresh" style="font-size:14px"></i> Syncing...'; }
+  else { el.className='sync-badge'; el.innerHTML='<i class="ti ti-circle-check" style="font-size:14px"></i> Synced'; }
+}
+
+// ---- AUTH ----
+window.signInWithGoogle = async () => {
+  try {
+    const provider = new GoogleAuthProvider();
+    await signInWithPopup(auth, provider);
+  } catch(e) { alert('Sign in failed: ' + e.message); }
+};
+
+window.signOut = async () => {
+  if(confirm('Sign out?')) { await fbSignOut(auth); }
+};
+
+onAuthStateChanged(auth, async (user) => {
+  if(user) {
+    currentUser = user;
+    document.getElementById('loading-screen').style.display = 'none';
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('app-screen').style.display = 'block';
+    const av = document.getElementById('user-avatar');
+    if(user.photoURL) { av.src = user.photoURL; av.style.display = 'block'; }
+    document.getElementById('user-name').textContent = user.displayName || user.email;
+    await loadAll();
+  } else {
+    currentUser = null;
+    document.getElementById('loading-screen').style.display = 'none';
+    document.getElementById('login-screen').style.display = 'flex';
+    document.getElementById('app-screen').style.display = 'none';
+  }
+});
+
+// ---- FIRESTORE HELPERS ----
+async function loadAll() {
+  setSyncStatus('syncing');
+  await Promise.all([loadGoals(), loadFoodDb(), loadLog()]);
+  setSyncStatus('synced');
+  render();
+}
+
+async function loadGoals() {
+  const ref = doc(db, 'users', uid(), 'settings', 'goals');
+  const snap = await getDoc(ref);
+  if(snap.exists()) goals = snap.data();
+}
+
+async function loadFoodDb() {
+  const ref = collection(db, 'users', uid(), 'foods');
+  const snap = await getDocs(ref);
+  foodDb = snap.docs.map(d => ({id: d.id, ...d.data()}));
+  if(foodDb.length === 0) {
+    for(const f of DEFAULT_FOODS) {
+      const docRef = await addDoc(collection(db, 'users', uid(), 'foods'), f);
+      foodDb.push({id: docRef.id, ...f});
+    }
+  }
+}
+
+async function loadLog() {
+  const ref = collection(db, 'users', uid(), 'log');
+  const snap = await getDocs(ref);
+  allData = {};
+  snap.docs.forEach(d => {
+    const entry = {id: d.id, ...d.data()};
+    if(!allData[entry.date]) allData[entry.date] = [];
+    allData[entry.date].push(entry);
+  });
+}
+
+async function addLogEntry(entry) {
+  setSyncStatus('syncing');
+  const docRef = await addDoc(collection(db, 'users', uid(), 'log'), entry);
+  entry.id = docRef.id;
+  if(!allData[entry.date]) allData[entry.date] = [];
+  allData[entry.date].push(entry);
+  setSyncStatus('synced');
+  render();
+}
+
+async function removeLogEntry(id, date) {
+  setSyncStatus('syncing');
+  await deleteDoc(doc(db, 'users', uid(), 'log', id));
+  allData[date] = (allData[date]||[]).filter(e => e.id !== id);
+  setSyncStatus('synced');
+  render();
+}
+
+async function addFoodToDb(food) {
+  setSyncStatus('syncing');
+  const docRef = await addDoc(collection(db, 'users', uid(), 'foods'), food);
+  foodDb.push({id: docRef.id, ...food});
+  setSyncStatus('synced');
+}
+
+async function removeFoodFromDb(id) {
+  setSyncStatus('syncing');
+  await deleteDoc(doc(db, 'users', uid(), 'foods', id));
+  foodDb = foodDb.filter(f => f.id !== id);
+  setSyncStatus('synced');
+  renderDbTable();
+}
+
+async function saveGoalsToDb() {
+  setSyncStatus('syncing');
+  await setDoc(doc(db, 'users', uid(), 'settings', 'goals'), goals);
+  setSyncStatus('synced');
+}
+
+// ---- UI ACTIONS ----
+window.switchTab = (t) => {
+  document.querySelectorAll('.tab').forEach((b,i) => b.classList.toggle('active', ['log','db','goals'][i]===t));
+  document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
+  document.getElementById('pane-'+t).classList.add('active');
+  if(t==='db') renderDbTable();
+  if(t==='goals') { document.getElementById('g-cal').value=goals.cal; document.getElementById('g-prot').value=goals.prot; document.getElementById('g-carb').value=goals.carb; document.getElementById('g-fat').value=goals.fat; }
+};
+
+window.changeDay = (d) => {
+  const dt = parseLocalDate(currentDate); dt.setDate(dt.getDate()+d);
+  currentDate = dt.toISOString().slice(0,10); render();
+};
+
+window.renderDbSearch = () => {
+  const q = document.getElementById('db-search').value.trim().toLowerCase();
+  const res = document.getElementById('db-search-results');
+  if(!q) { res.innerHTML=''; return; }
+  const matches = foodDb.filter(f => f.name.toLowerCase().includes(q) || f.cat.toLowerCase().includes(q)).slice(0,8);
+  if(!matches.length) { res.innerHTML='<div style="font-size:13px;color:var(--text3);padding:8px">No matches — add a custom entry below</div>'; return; }
+  res.innerHTML='<div class="db-results">'+matches.map(f=>`<div class="db-item" onclick="logFromDb('${f.id}')"><div><div class="db-item-name">${f.name}</div><div class="db-item-meta">${f.cat} · P:${f.prot}g C:${f.carb}g F:${f.fat}g</div></div><div style="display:flex;align-items:center;gap:8px"><span class="db-item-cal">${f.cal} kcal</span><button class="add-sm" onclick="event.stopPropagation();logFromDb('${f.id}')"><i class="ti ti-plus"></i> Add</button></div></div>`).join('')+'</div>';
+};
+
+window.logFromDb = async (id) => {
+  const f = foodDb.find(x => x.id===id); if(!f) return;
+  const meal = document.getElementById('log-meal-sel').value;
+  await addLogEntry({date:currentDate, name:f.name, meal, cal:f.cal, prot:f.prot, carb:f.carb, fat:f.fat});
+  document.getElementById('db-search').value=''; document.getElementById('db-search-results').innerHTML='';
+};
+
+window.addCustomFood = async () => {
+  const name = document.getElementById('f-name').value.trim();
+  const cal = parseFloat(document.getElementById('f-cal').value)||0;
+  if(!name||!cal) { document.getElementById('f-name').focus(); return; }
+  const meal = document.getElementById('log-meal-sel').value;
+  await addLogEntry({date:currentDate, name, meal, cal, prot:+document.getElementById('f-prot').value||0, carb:+document.getElementById('f-carb').value||0, fat:+document.getElementById('f-fat').value||0});
+  clearForm();
+};
+
+window.addAndSaveToDb = async () => {
+  const name = document.getElementById('f-name').value.trim();
+  const cal = parseFloat(document.getElementById('f-cal').value)||0;
+  if(!name||!cal) { document.getElementById('f-name').focus(); return; }
+  const meal = document.getElementById('log-meal-sel').value;
+  const prot=+document.getElementById('f-prot').value||0, carb=+document.getElementById('f-carb').value||0, fat=+document.getElementById('f-fat').value||0;
+  await addFoodToDb({name, cat:meal, cal, prot, carb, fat});
+  await addLogEntry({date:currentDate, name, meal, cal, prot, carb, fat});
+  clearForm();
+};
+
+function clearForm() { ['f-name','f-cal','f-prot','f-carb','f-fat'].forEach(id => document.getElementById(id).value=''); }
+
+window.deleteEntry = async (id) => { await removeLogEntry(id, currentDate); };
+
+window.clearDay = async () => {
+  if(!confirm('Clear all entries for today?')) return;
+  const entries = allData[currentDate]||[];
+  for(const e of entries) await deleteDoc(doc(db, 'users', uid(), 'log', e.id));
+  allData[currentDate] = [];
+  render();
+};
+
+window.confirmClearAll = async () => {
+  if(!confirm('Clear ALL log data? This cannot be undone.')) return;
+  const ref = collection(db, 'users', uid(), 'log');
+  const snap = await getDocs(ref);
+  for(const d of snap.docs) await deleteDoc(d.ref);
+  allData = {}; render();
+};
+
+window.saveToDb = async () => {
+  const name = document.getElementById('db-name').value.trim();
+  const cal = +document.getElementById('db-cal').value||0;
+  if(!name||!cal) { document.getElementById('db-name').focus(); return; }
+  await addFoodToDb({name, cat:document.getElementById('db-cat').value, cal, prot:+document.getElementById('db-prot').value||0, carb:+document.getElementById('db-carb').value||0, fat:+document.getElementById('db-fat').value||0});
+  renderDbTable();
+  ['db-name','db-cal','db-prot','db-carb','db-fat'].forEach(id => document.getElementById(id).value='');
+};
+
+window.deleteFromDb = async (id) => {
+  if(!confirm('Remove this food from database?')) return;
+  await removeFoodFromDb(id);
+};
+
+window.saveGoals = async () => {
+  goals = {cal:+document.getElementById('g-cal').value||2000, prot:+document.getElementById('g-prot').value||150, carb:+document.getElementById('g-carb').value||250, fat:+document.getElementById('g-fat').value||65};
+  await saveGoalsToDb();
+  const s = document.getElementById('goals-saved'); s.style.display='inline'; setTimeout(()=>s.style.display='none',2500);
+  render();
+};
+
+function renderDbTable() {
+  const q = (document.getElementById('db-filter').value||'').toLowerCase();
+  const items = foodDb.filter(f => !q || f.name.toLowerCase().includes(q) || f.cat.toLowerCase().includes(q));
+  document.getElementById('db-count').textContent = foodDb.length;
+  const area = document.getElementById('db-table-area');
+  if(!items.length) { area.innerHTML='<div class="empty">No foods found</div>'; return; }
+  area.innerHTML=`<div class="db-manage-hdr"><span>Name</span><span>Category</span><span style="text-align:center">Cal</span><span style="text-align:center">Protein</span><span style="text-align:center">Carbs</span><span style="text-align:center">Fat</span><span></span></div>`
+  +items.map(f=>`<div class="db-manage-row"><span style="font-weight:500">${f.name}</span><span><span class="tag">${f.cat}</span></span><span style="text-align:center">${f.cal}</span><span style="text-align:center;color:var(--text2)">${f.prot}g</span><span style="text-align:center;color:var(--text2)">${f.carb}g</span><span style="text-align:center;color:var(--text2)">${f.fat}g</span><button class="del-btn" onclick="deleteFromDb('${f.id}')"><i class="ti ti-trash" style="font-size:14px"></i></button></div>`).join('');
+}
+
+function render() {
+  document.getElementById('date-label').textContent = formatDate(currentDate);
+  const entries = allData[currentDate]||[];
+  const t = entries.reduce((a,e)=>({cal:a.cal+e.cal,prot:a.prot+e.prot,carb:a.carb+e.carb,fat:a.fat+e.fat}),{cal:0,prot:0,carb:0,fat:0});
+  document.getElementById('m-cal').textContent=Math.round(t.cal);
+  document.getElementById('m-prot').textContent=Math.round(t.prot)+'g';
+  document.getElementById('m-carb').textContent=Math.round(t.carb)+'g';
+  document.getElementById('m-fat').textContent=Math.round(t.fat)+'g';
+  document.getElementById('sub-cal').textContent='Goal: '+goals.cal+' kcal';
+  document.getElementById('sub-prot').textContent='Goal: '+goals.prot+'g';
+  document.getElementById('sub-carb').textContent='Goal: '+goals.carb+'g';
+  document.getElementById('sub-fat').textContent='Goal: '+goals.fat+'g';
+  document.getElementById('p-cal').style.width=pct(t.cal,goals.cal);
+  document.getElementById('p-prot').style.width=pct(t.prot,goals.prot);
+  document.getElementById('p-carb').style.width=pct(t.carb,goals.carb);
+  document.getElementById('p-fat').style.width=pct(t.fat,goals.fat);
+  document.getElementById('mb-p').style.width=pct(t.prot,goals.prot);
+  document.getElementById('mb-c').style.width=pct(t.carb,goals.carb);
+  document.getElementById('mb-f').style.width=pct(t.fat,goals.fat);
+  document.getElementById('mv-p').textContent=Math.round(t.prot)+'g';
+  document.getElementById('mv-c').textContent=Math.round(t.carb)+'g';
+  document.getElementById('mv-f').textContent=Math.round(t.fat)+'g';
+
+  const area = document.getElementById('log-area'); area.innerHTML='';
+  const mealTotals = {}; MEALS.forEach(m=>{mealTotals[m]=entries.filter(e=>e.meal===m);});
+  MEALS.forEach(mName=>{
+    const items=mealTotals[mName]; const mc=items.reduce((a,e)=>a+e.cal,0);
+    const sec=document.createElement('div'); sec.className='meal-sec';
+    sec.innerHTML=`<div class="meal-header"><span class="meal-name"><span class="badge ${MBADGE[mName]}">${mName}</span></span><span class="meal-cal">${Math.round(mc)} kcal</span></div><div class="col-hdr"><span>Food</span><span>Protein</span><span>Carbs</span><span>Fat</span><span>Calories</span><span></span></div>`;
+    if(!items.length){sec.innerHTML+=`<div class="empty">No entries for ${mName}</div>`;}
+    else items.forEach(e=>{const row=document.createElement('div');row.className='food-row';row.innerHTML=`<span>${e.name}</span><span class="food-num">${Math.round(e.prot)}g</span><span class="food-num">${Math.round(e.carb)}g</span><span class="food-num">${Math.round(e.fat)}g</span><span class="food-cal-v">${Math.round(e.cal)}</span><button class="del-btn" onclick="deleteEntry('${e.id}')"><i class="ti ti-x"></i></button>`;sec.appendChild(row);});
+    area.appendChild(sec);
+  });
+  renderMealChart(mealTotals);
+}
+
+function renderMealChart(mt){
+  const canvas=document.getElementById('mealChart');
+  const data=MEALS.map(m=>Math.round(mt[m].reduce((a,e)=>a+e.cal,0)));
+  if(mealChart)mealChart.destroy();
+  mealChart=new Chart(canvas,{type:'bar',data:{labels:MEALS,datasets:[{data,backgroundColor:MEALS.map(m=>MCOL[m]),borderRadius:5,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{font:{size:11}}},y:{grid:{color:'rgba(128,128,128,0.1)'},ticks:{font:{size:11},maxTicksLimit:4},beginAtZero:true}}}});
+}
+
+window.exportExcel = () => {
+  const wb = XLSX.utils.book_new();
+  const days = Object.keys(allData).sort();
+  const sum=[['Date','Total Calories','Protein (g)','Carbs (g)','Fat (g)','Breakfast','Lunch','Dinner','Snacks']];
+  days.forEach(day=>{const e=allData[day]||[];const t=e.reduce((a,x)=>({cal:a.cal+x.cal,prot:a.prot+x.prot,carb:a.carb+x.carb,fat:a.fat+x.fat}),{cal:0,prot:0,carb:0,fat:0});const bm={};MEALS.forEach(m=>bm[m]=e.filter(x=>x.meal===m).reduce((a,x)=>a+x.cal,0));sum.push([day,Math.round(t.cal),Math.round(t.prot),Math.round(t.carb),Math.round(t.fat),...MEALS.map(m=>Math.round(bm[m]))]);});
+  const ws1=XLSX.utils.aoa_to_sheet(sum);ws1['!cols']=[14,14,12,10,10,12,10,10,10].map(w=>({wch:w}));XLSX.utils.book_append_sheet(wb,ws1,'Daily Summary');
+  const det=[['Date','Meal','Food','Calories','Protein (g)','Carbs (g)','Fat (g)']];
+  days.forEach(day=>(allData[day]||[]).forEach(e=>det.push([day,e.meal,e.name,Math.round(e.cal),Math.round(e.prot),Math.round(e.carb),Math.round(e.fat)])));
+  const ws2=XLSX.utils.aoa_to_sheet(det);ws2['!cols']=[12,10,24,12,12,10,10].map(w=>({wch:w}));XLSX.utils.book_append_sheet(wb,ws2,'Food Log');
+  const dbSheet=[['Name','Category','Calories','Protein (g)','Carbs (g)','Fat (g)'],...foodDb.map(f=>[f.name,f.cat,f.cal,f.prot,f.carb,f.fat])];
+  const ws3=XLSX.utils.aoa_to_sheet(dbSheet);ws3['!cols']=[24,12,12,12,10,10].map(w=>({wch:w}));XLSX.utils.book_append_sheet(wb,ws3,'Food Database');
+  XLSX.writeFile(wb,'calorie_tracker_'+new Date().toISOString().slice(0,10)+'.xlsx');
+};
+</script>
+</body>
+</html>
